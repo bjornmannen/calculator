@@ -459,12 +459,22 @@
         '<span>Nominell diameter D</span><b>' + Fmt.num(t.d, 2) + ' mm</b>' +
         '<span>Stigning P</span><b>' + Fmt.num(t.p, 2) + ' mm</b>' +
         '</div>';
-      h += '<div class="t-box theo"><span class="tag">TEORETISK</span>' +
+      // Skärande tapp: befintligt tabellvärde (t.drill), minst en decimal (5 → 5,0)
+      var cutTxt = Fmt.num(t.drill, 2);
+      if (cutTxt.indexOf(',') < 0) cutTxt += ',0';
+      h += '<div class="t-box rec"><span class="tag">SKÄRANDE TAPP · REKOMMENDERAD STANDARDBORR</span>' +
+        '<div class="t-drill">Borr: Ø ' + cutTxt + ' mm</div></div>';
+      // Presstapp / formande gängtapp: separat Walter-tabellvärde (t.formingDrill), räknas inte fram
+      if (typeof t.formingDrill === 'number') {
+        h += '<div class="t-box rec"><span class="tag">PRESSTAPP (FORMANDE) · TOL ±' + t.formingTol.toFixed(2).replace('.', ',') + ' MM</span>' +
+          '<div class="t-drill">Borr: Ø ' + t.formingDrill.toFixed(2).replace('.', ',') + ' mm</div></div>';
+      } else {
+        h += '<div class="t-box theo"><span class="tag">PRESSTAPP (FORMANDE)</span><div>Tabellvärde saknas för denna gänga.</div></div>';
+      }
+      h += '<div class="t-box theo"><span class="tag">TEORETISK · SKÄRANDE TAPP</span>' +
         '<div>Borrdiameter = D − P</div>' +
         '<div>= ' + Fmt.num(t.d, 2) + ' − ' + Fmt.num(t.p, 2) + ' = <b>' + Fmt.num(theo, 3) + ' mm</b></div></div>';
-      h += '<div class="t-box rec"><span class="tag">REKOMMENDERAD STANDARDBORR</span>' +
-        '<div class="t-drill">Ø ' + Fmt.num(t.drill, 2) + ' mm</div></div>';
-      h += '<div class="l-note">Kärndiameter D1 (bas) = ' + Fmt.num(d1, 3) + ' mm. Gäller skärande gängtapp (gängformare: större borr). ' + esc(sys.source) + '.</div>';
+      h += '<div class="l-note">Kärndiameter D1 (bas) = ' + Fmt.num(d1, 3) + ' mm. Presstapp: Walter-tabellvärde. ' + esc(sys.source) + '.</div>';
     } else {
       h += '<div class="l-title">' + esc(sys.name.toUpperCase()) + '</div>';
       h += '<div class="l-list one">' +

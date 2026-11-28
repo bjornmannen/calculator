@@ -84,6 +84,20 @@ const m10 = T.get('M', 'M10x1.5');
 ok(m10 && m10.d === 10 && m10.p === 1.5 && m10.drill === 8.5, 'M10 × 1,5 → 8,5');
 near(T.theoreticalDrill(10, 1.5), 8.5, 1e-12, 'M10 teoretisk 8,5');
 
+
+// --- Presstapp (Walter-tabell) – separat från skärande tapp ---
+const WALTER = { 'M2':1.82,'M2.5':2.30,'M3':2.80,'M4':3.70,'M5':4.65,'M6':5.55,'M8':7.40,'M10':9.30,'M12':11.20,'M14':13.10,'M16':15.10,'M18':16.90,'M20':18.90,'M22':20.90,'M24':22.70 };
+Object.keys(WALTER).forEach(l => {
+  const t = T.systems.M.threads.find(x => x.label === l);
+  ok(t && t.formingDrill === WALTER[l], l + ': presstapp ' + WALTER[l], t && t.formingDrill);
+  ok(t && t.formingDrill !== t.drill && t.formingDrill > t.drill, l + ': presstapp skild från skärande');
+  ok(t && t.formingTol === (t.p <= 0.30 ? 0.01 : t.p < 0.5 ? 0.02 : t.p < 1 ? 0.03 : 0.05), l + ': tolerans');
+});
+const cutOld = { 'M2':1.6,'M6':5.0,'M10':8.5,'M12':10.2,'M24':21.0 };
+Object.keys(cutOld).forEach(l => ok(T.systems.M.threads.find(x => x.label === l).drill === cutOld[l], l + ': skärande oförändrad'));
+['M1.6','M3.5','M27','M48'].forEach(l => ok(T.systems.M.threads.find(x => x.label === l).formingDrill === null, l + ': ingen påhittad presstapp'));
+ok(T.systems.MF.threads.every(x => x.formingDrill === null), 'MF: inga presstappvärden');
+
 // --- Motor ---
 near(E.evaluateString('2+3×4'), 14, 0, 'prioritet');
 near(E.evaluateString('(2+3)×4'), 20, 0, 'parenteser');
@@ -301,7 +315,7 @@ has('10 − 1,5 = 8,5 mm', 'M10 teoretisk'); has('TEORETISK', 'märkt teoretisk'
 ok(doc.querySelector('[data-fn="9"]').classList.contains('on'), 'M10-tangent markerad');
 fn(fnIndex('SID ▶'));
 ok(fnLabels().slice(0, 7).join(' ') === 'M12 M14 M16 M18 M20 M22 M24', 'G sida 2', fnLabels().join(' '));
-fn(fnIndex('M24')); has('M24 × 3', 'M24'); has('Ø 21 mm', 'M24 borr 21');
+fn(fnIndex('M24')); has('M24 × 3', 'M24'); has('Ø 21,0 mm', 'M24 borr 21,0'); has('Ø 22,70 mm', 'M24 presstapp 22,70');
 fn(fnIndex('M12')); has('Ø 10,2 mm', 'M12 borr 10,2'); has('12 − 1,75 = 10,25 mm', 'M12 teoretisk 10,25');
 fn(fnIndex('SID ▶')); ok(fnLabels().includes('EGEN'), 'sida 3 har EGEN');
 ok(Array.from(doc.querySelectorAll('[data-fn]')).some(b => b.disabled), 'tomma platser inaktiverade');
@@ -314,7 +328,7 @@ type('99'); k('ce'); ok(!/Sök Ø 99/.test(lcd()), 'CE rensar sökning');
 k('c'); has('METRISK ISO GROVGÄNGA', 'C → startvy');
 fn(11); has('Metrisk ISO fingänga', 'byt system till MF');
 ok(fnLabels()[0] === 'M6', 'MF första tangent M6', fnLabels()[0]);
-fn(fnIndex('M8')); has('M8 × 1', 'MF M8×1'); has('Ø 7 mm', 'MF M8 borr 7');
+fn(fnIndex('M8')); has('M8 × 1', 'MF M8×1'); has('Ø 7,0 mm', 'MF M8 borr 7,0'); has('Tabellvärde saknas', 'MF: presstapp saknas (ej påhittat)');
 type('12'); k('enter'); has('Fler stigningar', 'MF flera stigningar för 12');
 fn(11); has('Metrisk ISO grovgänga', 'tillbaka till M');
 // EGEN
@@ -322,6 +336,17 @@ fn(10); fn(10); fn(fnIndex('EGEN'));
 type('10'); k('enter'); type('1,5'); k('enter'); has('Dteor = 8,5 mm', 'EGEN 10/1,5 → 8,5'); has('TEORETISK', 'EGEN märkt teoretisk');
 k('c'); type('3'); k('enter'); type('4'); k('enter'); has('Stigningen P måste vara mindre', 'EGEN P ≥ D blockeras');
 k('c'); k('c'); has('METRISK ISO', 'C i tom EGEN → tillbaka');
+
+
+// Presstapp i displayen
+mode('G'); k('c'); type('6'); k('enter');
+has('M6 × 1', 'M6 rubrik'); has('SKÄRANDE TAPP', 'M6 skärande rubrik'); has('Borr: Ø 5,0 mm', 'M6 skärande 5,0');
+has('PRESSTAPP', 'M6 presstapp rubrik'); has('Borr: Ø 5,55 mm', 'M6 presstapp 5,55'); has('±0,05', 'M6 tolerans');
+type('10'); k('enter'); has('Borr: Ø 8,5 mm', 'M10 skärande 8,5'); has('Borr: Ø 9,30 mm', 'M10 presstapp 9,30');
+type('3'); k('enter'); has('Borr: Ø 2,80 mm', 'M3 presstapp 2,80'); has('±0,03', 'M3 tolerans 0,03');
+type('2'); k('enter'); has('±0,02', 'M2 tolerans 0,02');
+type('1'); k('dot'); type('6'); k('enter'); has('Tabellvärde saknas', 'M1.6 utan presstappdata');
+k('c');
 
 // --- Byte mellan lägen behåller tillstånd ---
 mode('S'); fn(fnIndex('Vc')); k('c'); fn(fnIndex('Vc')); type('80'); k('enter'); type('1200'); k('enter');

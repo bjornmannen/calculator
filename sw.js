@@ -1,5 +1,5 @@
 /* Service worker – offlinecache. Höj CACHE-versionen när filer ändras. */
-var CACHE = 'miniraknare-v1';
+var CACHE = 'miniraknare-v2';
 var ASSETS = [
   './',
   './index.html',
